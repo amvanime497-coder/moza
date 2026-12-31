@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.snake_snack_six.twa",
+        "sha256_cert_fingerprints": ["7A:CB:EA:84:70:2C:8F:AF:80:10:17:B6:89:C5:9E:D9:01:C9:B0:48:1B:05:1C:42:5C:2D:B1:9D:40:84:37:6E"]
+      }
+    }]
