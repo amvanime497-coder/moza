@@ -19,13 +19,14 @@
 body{min-height:100vh;background:#1f6b50 radial-gradient(circle at 50% 0,#2f8f6b,#14483a);font-family:Nunito,system-ui,sans-serif;font-weight:600;color:var(--ink);display:flex;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 main{width:100%;max-width:560px;margin-block:auto}
 h1{font:400 clamp(40px,13vw,64px)/1 'Lilita One',Impact,sans-serif;color:var(--yellow);text-shadow:0 5px 0 var(--ink);text-align:center;margin:0 0 16px}
-.card{background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:16px;display:grid;gap:10px}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:0 6px 0 var(--ink);padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 button,input,select{font:800 16px Nunito,system-ui,sans-serif;border:3px solid var(--ink);border-radius:12px;padding:10px;color:var(--ink);background:#fff}
 button{cursor:pointer;box-shadow:0 4px 0 var(--ink)}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
+#tabs button{padding:8px 2px;font-size:clamp(12px,3.6vw,16px);line-height:1.25}#tabs span{white-space:nowrap}
 .on{background:var(--yellow)}.go{background:var(--red);color:#fff;font-size:18px}
 [hidden]{display:none!important}
 #scene{margin-top:22px;overflow:hidden}
@@ -41,7 +42,7 @@ button{-webkit-user-select:none;user-select:none}
 .chip{background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:3px 9px;font-size:12px;display:flex;gap:5px;align-items:center}
 .chip i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink)}
 .chip.turn{background:var(--yellow);transform:translateY(-2px);box-shadow:0 3px 0 var(--ink)}
-#leave{margin-left:auto;padding:3px 10px;font-size:12px;box-shadow:none}
+#mute{margin-left:auto}#mute,#leave{padding:3px 10px;font-size:12px;box-shadow:none}
 svg{display:block;width:100%;border:6px solid var(--ink);border-radius:10px;background:var(--paper)}
 #bar{display:flex;gap:12px;align-items:center;margin-top:12px}
 #cup{width:74px;height:82px;flex:none;padding:3px;background:var(--paper);touch-action:none;-webkit-touch-callout:none}
@@ -90,7 +91,7 @@ main,#win{position:relative;z-index:1}#win{position:fixed;z-index:3}
 <section id="menu">
   <h1>Snake Snack!</h1>
   <div class="card">
-    <div class="row" id="tabs"><button data-m="bot" class="on">Lawan bot</button><button data-m="local">1 HP rame-rame</button><button data-m="net">Online</button></div>
+    <div class="row" id="tabs"><button data-m="bot" class="on">Lawan bot</button><button data-m="local">1 HP <span>rame-rame</span></button><button data-m="net">Online</button></div>
     <input id="name" maxlength="10" value="Kamu" aria-label="Nama kamu">
     <label class="row" id="countRow">Jumlah pemain<select id="count"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label>
     <label><input type="checkbox" id="six" checked> Dapat 6, jalan lagi</label>
@@ -192,13 +193,14 @@ const say=t=>$('msg').textContent=t;
 const mine=()=>on&&!busy&&P[turn]&&!P[turn].bot&&(mode!=='net'||P[turn].id===me);
 
 function render(){
-  $('chips').innerHTML=(mode==='net'?`<span class="chip">Room <b>${esc(room)}</b></span>`:'')+P.map((p,i)=>`<span class="chip ${on&&i===turn?'turn':''}"><i style="background:${COLORS[i]}"></i>${esc(p.name)}${p.id===me&&mode==='net'?' (kamu)':''} ${mode!=='bot'&&p.pos===100?'🏁':p.pos}</span>`).join('')+'<button id="leave">Keluar</button>';
+  $('chips').innerHTML=(mode==='net'?`<span class="chip">Room <b>${esc(room)}</b></span>`:'')+P.map((p,i)=>`<span class="chip ${on&&i===turn?'turn':''}"><i style="background:${COLORS[i]}"></i>${esc(p.name)}${p.id===me&&mode==='net'?' (kamu)':''} ${mode!=='bot'&&p.pos===100?'🏁':p.pos}</span>`).join('')+`<button id="mute" aria-label="Musik">${music?'🎵 Nyala':'🔇 Mati'}</button><button id="leave">Keluar</button>`;
+  $('mute').onclick=()=>{music=!music;try{localStorage.setItem('music',music?'1':'0')}catch(e){}render()};
   $('leave').onclick=()=>leave();
   const canStart=mode==='net'&&host&&!on&&P.length>1&&!busy;
   $('cup').disabled=!(mine()||canStart);
   if(mode==='net'&&!on&&!busy)say(host?(P.length>1?'Tekan gelas dadu untuk mulai.':'Bagikan kode room ke temanmu.'):'Menunggu host mulai.');
 }
-function prompt_(){render();if(!on)return;const p=P[turn];say(mine()?(mode==='local'?`Giliran ${p.name}, angkat gelasnya, lalu lepas!`:'Giliranmu, angkat gelasnya, lalu lepas!'):`Giliran ${p.name}…`);
+function prompt_(){if(remote&&(!on||P[turn].id!==remoteId)){stopShake();resetCup();$('die').classList.remove('hide')}render();if(!on)return;const p=P[turn];say(mine()?(mode==='local'?`Giliran ${p.name}, angkat gelasnya, lalu lepas!`:'Giliranmu, angkat gelasnya, lalu lepas!'):`Giliran ${p.name}…`);
   if(p.bot){clearTimeout(timer);timer=setTimeout(()=>play(p.id,roll()),700)}}
 
 const roll=()=>1+Math.floor(Math.random()*6);
@@ -278,6 +280,7 @@ function openRoom(ready){
 function onData(d){if(d.room!==room)return;
   if(host){
     if(d.type==='pick'&&deck&&d.id===deck.id&&!deck.done&&Number.isInteger(d.i)&&d.i>=0&&d.i<6){send({type:'flip',i:d.i});flip(d.i)}
+    if(d.type==='drag'&&on&&!busy&&P[turn]&&P[turn].id===d.id){send(d);showDrag(d)}
     if(d.type==='chat'&&P.some(p=>p.id===d.id)){send({type:'chat',id:d.id,text:String(d.text).slice(0,80)});showChat(d.id,d.text)}
     if(d.type==='join'&&!on&&P.length<5){P.push({id:d.id,name:d.name,pos:1});makePawns();render();sync()}
     if(d.type==='ask')chain=chain.then(()=>{const p=P[turn];if(p&&p.id===d.id&&on&&!busy){const v=roll();send({type:'move',id:d.id,v});play(d.id,v)}});
@@ -285,6 +288,7 @@ function onData(d){if(d.room!==room)return;
   }else{
     if(d.type==='state'&&d.P.some(p=>p.id===me))chain=chain.then(()=>{if(!ch)return;clearTimeout(timer);P=d.P;turn=d.turn;on=d.on;six=d.six;if($('game').hidden){begin(P)}else makePawns();prompt_()});
     if(d.type==='move')play(d.id,d.v);
+    if(d.type==='drag')showDrag(d);
     if(d.type==='chat')showChat(d.id,d.text);
     if(d.type==='cards')chain=chain.then(()=>{if(ch)showCards(d)});
     if(d.type==='flip')chain=chain.then(()=>flip(d.i));
@@ -345,6 +349,25 @@ function closePenalty(){deck=null;$('penalty').hidden=true}
 $('next').onclick=()=>{if(li<losers.length-1){li++;deal()}else leave()};
 $('quit').onclick=()=>leave();
 
+// Musik latar menegangkan, dibuat langsung oleh browser (tanpa file mp3)
+let music=true,step=0,nextNote=0;try{music=localStorage.getItem('music')!=='0'}catch(e){}
+function note_(f,t,d,type,vol){const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.05)}
+const BASS=[110,110,130.8,110,116.5,110,103.8,110];
+setInterval(()=>{if(!music||!on||!audio||audio.state!=='running'||document.hidden||$('game').hidden){nextNote=0;return}
+  // Makin tegang kalau ada pemain yang sudah dekat finis
+  const hot=P.some(p=>p.pos>=80&&p.pos<100),len=hot?.2:.3;
+  if(nextNote<audio.currentTime)nextNote=audio.currentTime+.05;
+  while(nextNote<audio.currentTime+.25){const t=nextNote,i=step++;
+    note_(BASS[i%8],t,len*.9,'triangle',.09);
+    if(i%4===0)note_(55,t,len*3,'sine',.12);
+    if(i%2===1)note_(1760,t,.03,'square',.008);
+    if(i%16>=12)note_([440,466.2,523.3,466.2][i%4],t,len*1.5,'sine',.035);
+    if(hot&&i%2===0)note_(BASS[i%8]*4,t,len*.5,'square',.012);
+    nextNote+=len}
+},100);
+
 // Hiasan bergerak di luar papan
 $('bg').innerHTML=Array.from({length:16},(_,i)=>`<span style="left:${(i*37)%97}%;font-size:${18+(i*7)%24}px;animation-duration:${11+(i*5)%13}s;animation-delay:-${(i*11)%17}s">${['🎲','🐍','🪜','⭐'][i%4]}</span>`).join('');
 
@@ -396,14 +419,24 @@ function slither(t){
 requestAnimationFrame(slither);
 // Tahan gelas untuk mengocok, lepas untuk menuang
 let shook=false,shaker=null,from=null,drop=null;
-function resetCup(){const c=$('cup');drop=from=null;c.classList.remove('drag');c.style.transform=''}
+function resetCup(){const c=$('cup');drop=from=null;c.classList.remove('drag');c.style.transform=c.style.transition=''}
+// Posisi gelas dikirim relatif terhadap lebar papan, supaya pas di layar ukuran apa pun
+let remote=null,remoteId='',sent=0;
+function sendDrag(e,end){if(mode!=='net'||!from||!P[turn])return;if(!end&&Date.now()-sent<50)return;sent=Date.now();
+  const w=$('board').getBoundingClientRect().width;send({type:'drag',id:P[turn].id,dx:(e.clientX-from.x)/w,dy:(e.clientY-from.y)/w,end})}
+function showDrag(d){if(!on||busy||d.id===me||!P[turn]||P[turn].id!==d.id||!Number.isFinite(d.dx)||!Number.isFinite(d.dy))return;
+  const c=$('cup'),w=$('board').getBoundingClientRect().width,x=d.dx*w,y=d.dy*w;
+  c.classList.add('drag');c.style.transition='transform .08s linear';c.style.transform=`translate(${x}px,${y}px)`;$('die').classList.add('hide');
+  if(!d.end){if(!remote){remoteId=d.id;c.classList.add('shake');rattle();remote=setInterval(rattle,90);say(`${P[turn].name} sedang mengocok…`)}return}
+  clearInterval(remote);remote=null;shook=true;c.style.transition='';c.style.transform=`translate(${x}px,${y}px)`;
+  if(Math.hypot(x,y)>20){const r=c.getBoundingClientRect();drop={x:r.left+r.width/2,y:r.top+r.height/2,id:d.id}}else resetCup()}
 // Dadu keluar dari gelas di tempat gelas dilepas
 function spill(at){const e=$('die').cloneNode(true);e.removeAttribute('id');e.className='fx die';
   e.style.cssText=`left:${Math.max(4,Math.min(innerWidth-64,at.x+18))}px;top:${Math.max(4,Math.min(innerHeight-64,at.y-10))}px;z-index:6`;document.body.append(e);
   e.animate([{transform:'translate(-40px,-30px) rotate(-540deg) scale(.3)'},{transform:'translate(14px,16px) rotate(30deg) scale(1.15)',offset:.7},{transform:'none'}],{duration:600,easing:'ease-out'});
   setTimeout(()=>e.remove(),1500)}
 const rattle=()=>beep(150+Math.random()*500,.025);
-function stopShake(){clearInterval(shaker);shaker=null;shook=false;$('cup').classList.remove('shake')}
+function stopShake(){clearInterval(shaker);clearInterval(remote);shaker=remote=null;shook=false;$('cup').classList.remove('shake')}
 function throwDie(){
   if(mode==='net'&&!on){if(host&&P.length>1){on=true;sync();prompt_()}return}
   if(!mine())return;$('cup').disabled=true;const id=P[turn].id;
@@ -411,8 +444,9 @@ function throwDie(){
   const v=roll();if(mode==='net')send({type:'move',id,v});play(id,v)}
 const cup=$('cup');
 cup.onpointerdown=e=>{if(!mine()||shaker)return;resetCup();from={x:e.clientX,y:e.clientY};cup.classList.add('drag');cup.setPointerCapture(e.pointerId);$('die').classList.add('hide');cup.classList.add('shake');rattle();shaker=setInterval(rattle,90);say('Kocok terus… bawa ke mana saja, lalu lepas')};
-cup.onpointermove=e=>{if(shaker&&from)cup.style.transform=`translate(${e.clientX-from.x}px,${e.clientY-from.y}px)`};
+cup.onpointermove=e=>{if(shaker&&from){cup.style.transform=`translate(${e.clientX-from.x}px,${e.clientY-from.y}px)`;sendDrag(e,false)}};
 const release=e=>{if(!shaker)return;
+  sendDrag(e,true);
   if(from&&P[turn]&&Math.hypot(e.clientX-from.x,e.clientY-from.y)>20)drop={x:e.clientX,y:e.clientY,id:P[turn].id};else resetCup();clearInterval(shaker);shaker=null;shook=true;
   // ketukan singkat tetap dikocok sebentar
   setTimeout(()=>{if(shook)throwDie()},350)};

@@ -1,5 +1,5 @@
 // Naikkan angka versi setiap kali ganti file
-const CACHE='snake-snack-v1';
+const CACHE='snake-snack-v2';
 const SHELL=['/','/manifest.webmanifest','/icons/icon.svg','/icons/icon-192.png','/icons/icon-512.png'];
 const CDN=['https://cdnjs.cloudflare.com','https://fonts.googleapis.com','https://fonts.gstatic.com'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
